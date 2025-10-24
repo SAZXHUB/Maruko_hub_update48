@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>XO XO — บอทฉลาดเหมือนคน</title>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --panel: #161b22;
+      --text: #e6edf3;
+      --muted: #9da7b3;
+      --primary: #4f9cff;
+      --accent: #7ee787;
+      --danger: #ff7b72;
+      --x-color: #ffb86c;
+      --o-color: #8be9fd;
+      --win-glow: 0 0 0.6rem rgba(126, 231, 135, 0.75), 0 0 1.2rem rgba(126, 231, 135, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 800px at 20% -10%, #1a2030 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans", Ubuntu, Cantarell, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .app {
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 28px);
+      letter-spacing: 0.4px;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      background: var(--panel);
+      border: 1px solid #2a3240;
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 720px) {
+      .toolbar { grid-template-columns: 1fr 1fr 1fr auto; align-items: center; }
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .group label { color: var(--muted); }
+
+    select, .btn, input[type="radio"] + span {
+      font: inherit;
+    }
+
+    select {
+      background: #0f1420;
+      color: var(--text);
+      border: 1px solid #263043;
+      border-radius: 10px;
+      padding: 8px 12px;
+      outline: none;
+    }
+
+    .btn {
+      background: linear-gradient(180deg, #4386ff, #3b79e6);
+      color: white;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn.secondary {
+      background: #263043;
+    }
+
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 14px 0 18px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      font-weight: 600;
+      color: var(--text);
+      min-height: 1.4em;
+    }
+
+    .scoreboard {
+      display: flex;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .scoreboard strong { color: var(--text); }
+
+    .board-wrap {
+      position: relative;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .board {
+      background: var(--panel);
+      border: 1px solid #2a3240;
+      border-radius: 16px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      aspect-ratio: 1 / 1;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+    }
+
+    .cell {
+      background: #0f1420;
+      border: 1px solid #263043;
+      border-radius: 14px;
+      color: var(--text);
+      font-size: clamp(28px, 9vw, 64px);
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      aspect-ratio: 1 / 1;
+      user-select: none;
+      transition: transform 120ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .cell:hover { background: #11182a; }
+    .cell:active { transform: scale(0.98); }
+
+    .cell.x { color: var(--x-color); }
+    .cell.o { color: var(--o-color); }
+
+    .cell.win {
+      background: #122616;
+      border-color: #2f7444;
+      box-shadow: var(--win-glow);
+    }
+
+    .thinking {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(8, 10, 14, 0.45);
+      border-radius: 18px;
+      backdrop-filter: blur(1.5px);
+      -webkit-backdrop-filter: blur(1.5px);
+      border: 1px solid rgba(70, 85, 110, 0.3);
+      z-index: 5;
+    }
+
+    .thinking.show { display: flex; }
+
+    .dots { display: inline-flex; gap: 4px; }
+    .dot {
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 999px;
+      opacity: 0.4;
+      animation: bounce 1s infinite ease-in-out;
+    }
+    .dot:nth-child(2) { animation-delay: 0.12s; }
+    .dot:nth-child(3) { animation-delay: 0.24s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+      40% { transform: translateY(-6px); opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn, .cell { transition: none; }
+      .dot { animation: none; opacity: 0.8; }
+    }
+
+    .hint { color: var(--muted); font-size: 12px; }
+
+    .radio {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: #0f1420;
+      border: 1px solid #263043;
+      border-radius: 10px;
+    }
+
+    .radio label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+    .radio input { accent-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>XO XO — บอทฉลาดเหมือนคน</h1>
+      <button id="resetBtnTop" class="btn secondary" title="เริ่มใหม่อย่างรวดเร็ว">เริ่มใหม่</button>
+    </div>
+
+    <div class="toolbar" role="region" aria-label="ตัวเลือกเกม">
+      <div class="group">
+        <label for="difficulty"><strong>ระดับ</strong></label>
+        <select id="difficulty">
+          <option value="human" selected>เหมือนคน</option>
+          <option value="perfect">สมบูรณ์แบบ</option>
+          <option value="casual">ชิล</option>
+        </select>
+        <span class="hint">บอทจะคิดและกะจังหวะให้ดูเป็นธรรมชาติ</span>
+      </div>
+
+      <div class="group">
+        <span><strong>เลือกเครื่องหมาย</strong></span>
+        <span class="radio">
+          <label><input type="radio" name="symbol" value="X" checked /> <span>X</span></label>
+          <label><input type="radio" name="symbol" value="O" /> <span>O</span></label>
+        </span>
+      </div>
+
+      <div class="group">
+        <span><strong>ใครเริ่ม</strong></span>
+        <span class="radio">
+          <label><input type="radio" name="starter" value="human" checked /> <span>คุณ</span></label>
+          <label><input type="radio" name="starter" value="ai" /> <span>บอท</span></label>
+        </span>
+      </div>
+
+      <div class="group" style="justify-content: flex-end">
+        <button id="resetBtn" class="btn">เริ่มเกมใหม่</button>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <div id="status" class="status" aria-live="polite">ตาคุณ</div>
+      <div class="scoreboard" aria-label="สกอร์">
+        <div>คุณ: <strong id="scoreHuman">0</strong></div>
+        <div>บอท: <strong id="scoreAi">0</strong></div>
+        <div>เสมอ: <strong id="scoreDraw">0</strong></div>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div id="thinking" class="thinking" aria-hidden="true">
+        <span class="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+        <span>&nbsp;บอทกำลังคิด...</span>
+      </div>
+      <div id="board" class="board" role="grid" aria-label="กระดาน XO"></div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const boardEl = document.getElementById('board');
+      const statusEl = document.getElementById('status');
+      const thinkingEl = document.getElementById('thinking');
+      const resetBtn = document.getElementById('resetBtn');
+      const resetBtnTop = document.getElementById('resetBtnTop');
+      const difficultyEl = document.getElementById('difficulty');
+
+      const scoreEls = {
+        human: document.getElementById('scoreHuman'),
+        ai: document.getElementById('scoreAi'),
+        draw: document.getElementById('scoreDraw')
+      };
+
+      const LINES = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+
+      const state = {
+        board: Array(9).fill(null),
+        human: 'X',
+        ai: 'O',
+        current: 'X',
+        gameOver: false,
+        scores: { human: 0, ai: 0, draw: 0 },
+        winnerLine: null,
+      };
+
+      function createBoardUI() {
+        boardEl.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+          const cell = document.createElement('button');
+          cell.className = 'cell';
+          cell.setAttribute('role', 'gridcell');
+          cell.setAttribute('aria-label', 'ช่องที่ ' + (i + 1));
+          cell.dataset.index = String(i);
+          cell.addEventListener('click', handleHumanClick);
+          boardEl.appendChild(cell);
+        }
+      }
+
+      function getEmptyIndices(board) {
+        const empty = [];
+        for (let i = 0; i < 9; i++) if (!board[i]) empty.push(i);
+        return empty;
+      }
+
+      function checkWinner(board) {
+        for (const line of LINES) {
+          const [a,b,c] = line;
+          if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+            return { winner: board[a], line };
+          }
+        }
+        if (getEmptyIndices(board).length === 0) return { winner: null, line: null, draw: true };
+        return null;
+      }
+
+      function renderBoard() {
+        const cells = boardEl.children;
+        for (let i = 0; i < 9; i++) {
+          const v = state.board[i];
+          const el = cells[i];
+          el.textContent = v ? v : '';
+          el.classList.toggle('x', v === 'X');
+          el.classList.toggle('o', v === 'O');
+          el.classList.remove('win');
+          el.disabled = !!v || state.gameOver || state.current !== state.human;
+        }
+        if (state.winnerLine) {
+          for (const idx of state.winnerLine) {
+            boardEl.children[idx].classList.add('win');
+          }
+        }
+      }
+
+      function updateStatus(text) {
+        statusEl.textContent = text;
+      }
+
+      function setThinking(isThinking) {
+        thinkingEl.classList.toggle('show', isThinking);
+        thinkingEl.setAttribute('aria-hidden', isThinking ? 'false' : 'true');
+      }
+
+      function handleHumanClick(e) {
+        if (state.gameOver) return;
+        if (state.current !== state.human) return;
+        const idx = Number(e.currentTarget.dataset.index);
+        if (state.board[idx]) return;
+
+        place(idx, state.human);
+        const ended = evaluateEnd();
+        if (ended) return;
+
+        queueBotTurn();
+      }
+
+      function place(idx, player) {
+        state.board[idx] = player;
+        state.current = player === 'X' ? 'O' : 'X';
+        state.winnerLine = null;
+        renderBoard();
+      }
+
+      function evaluateEnd() {
+        const res = checkWinner(state.board);
+        if (!res) {
+          updateStatus(state.current === state.human ? 'ตาคุณ' : 'ตาบอท');
+          return false;
+        }
+
+        state.gameOver = true;
+        if (res.draw) {
+          updateStatus('เสมอ!');
+          state.scores.draw++;
+          scoreEls.draw.textContent = String(state.scores.draw);
+        } else if (res.winner === state.human) {
+          updateStatus('คุณชนะ! 🎉');
+          state.winnerLine = res.line;
+          state.scores.human++;
+          scoreEls.human.textContent = String(state.scores.human);
+        } else {
+          updateStatus('บอทชนะ!');
+          state.winnerLine = res.line;
+          state.scores.ai++;
+          scoreEls.ai.textContent = String(state.scores.ai);
+        }
+        renderBoard();
+        return true;
+      }
+
+      function queueBotTurn() {
+        if (state.gameOver) return;
+        setThinking(true);
+        const empties = getEmptyIndices(state.board).length;
+        const ms = computeThinkTime(difficultyEl.value, empties);
+        updateStatus('บอทกำลังคิด...');
+        window.setTimeout(() => {
+          const move = chooseAiMove();
+          setThinking(false);
+          if (move != null) {
+            place(move, state.ai);
+            evaluateEnd();
+          }
+        }, ms);
+      }
+
+      function computeThinkTime(mode, empties) {
+        const rnd = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
+        if (mode === 'perfect') return rnd(160, 320);
+        if (mode === 'casual') return rnd(520, Math.max(520, 1100 - empties * 60));
+        // human-like
+        return rnd(380, Math.max(480, 950 - empties * 70));
+      }
+
+      // --- AI: Minimax with human-like variety ---
+      const cache = new Map();
+
+      function boardKey(board, player) { return board.join('') + '|' + player; }
+
+      function minimax(board, player, aiPlayer, depth) {
+        const key = boardKey(board, player);
+        if (cache.has(key)) return cache.get(key);
+
+        const result = checkWinner(board);
+        if (result) {
+          if (result.draw) return { score: 0, move: null };
+          if (result.winner === aiPlayer) return { score: 10 - depth, move: null };
+          return { score: depth - 10, move: null };
+        }
+
+        let best = { score: player === aiPlayer ? -Infinity : Infinity, move: null };
+        const moves = getOrderedMoves(board);
+
+        for (const idx of moves) {
+          board[idx] = player;
+          const next = minimax(board, player === 'X' ? 'O' : 'X', aiPlayer, depth + 1);
+          board[idx] = null;
+
+          const scored = { score: next.score, move: idx };
+          if (player === aiPlayer) {
+            if (scored.score > best.score) best = scored;
+          } else {
+            if (scored.score < best.score) best = scored;
+          }
+        }
+
+        cache.set(key, best);
+        return best;
+      }
+
+      function getOrderedMoves(board) {
+        const empties = getEmptyIndices(board);
+        const center = [4];
+        const corners = [0,2,6,8];
+        const edges = [1,3,5,7];
+        const order = [];
+        for (const i of center) if (empties.includes(i)) order.push(i);
+        for (const i of corners) if (empties.includes(i)) order.push(i);
+        for (const i of edges) if (empties.includes(i)) order.push(i);
+        return order;
+      }
+
+      function immediateTacticsMove(board, me, opp) {
+        // 1) Win if possible
+        for (const i of getEmptyIndices(board)) {
+          board[i] = me;
+          const r = checkWinner(board);
+          board[i] = null;
+          if (r && !r.draw && r.winner === me) return i;
+        }
+        // 2) Block opponent's win
+        for (const i of getEmptyIndices(board)) {
+          board[i] = opp;
+          const r = checkWinner(board);
+          board[i] = null;
+          if (r && !r.draw && r.winner === opp) return i;
+        }
+        return null;
+      }
+
+      function chooseAiMove() {
+        // Forced tactics first (always human-like and smart)
+        const forced = immediateTacticsMove(state.board, state.ai, state.human);
+        if (forced != null) return forced;
+
+        const mode = difficultyEl.value;
+        const empties = getEmptyIndices(state.board);
+
+        // Evaluate all moves via minimax
+        const scoredMoves = [];
+        for (const idx of getOrderedMoves(state.board)) {
+          state.board[idx] = state.ai;
+          const result = minimax(state.board, state.human, state.ai, 0);
+          state.board[idx] = null;
+          scoredMoves.push({ idx, score: result.score });
+        }
+
+        // Perfect: pick deterministically the best
+        if (mode === 'perfect') {
+          scoredMoves.sort((a,b) => b.score - a.score);
+          return scoredMoves[0]?.idx ?? null;
+        }
+
+        // Human-like / Casual: add tiny noise to top moves and sample via softmax
+        scoredMoves.sort((a,b) => b.score - a.score);
+
+        // Only consider the top-k to feel intentional
+        const k = Math.min(3, scoredMoves.length);
+        const topK = scoredMoves.slice(0, k).map(m => ({ ...m }));
+
+        // Temperature based on mode and game phase
+        const tempBase = mode === 'casual' ? 1.4 : 0.85; // human-like < casual
+        const temp = Math.max(0.25, tempBase * (empties.length >= 5 ? 1.0 : empties.length >= 3 ? 0.7 : 0.45));
+
+        // Small jitter (avoid silly blunders; do not invert ordering wildly)
+        for (const m of topK) {
+          const jitter = (Math.random() - 0.5) * 0.6; // ±0.3 impact
+          m.score += jitter;
+        }
+
+        // If several moves are equivalent, prefer center/corner like humans
+        preferShapeHeuristic(topK);
+
+        const picked = softmaxPick(topK, temp);
+        return picked?.idx ?? scoredMoves[0]?.idx ?? null;
+      }
+
+      function preferShapeHeuristic(moves) {
+        // Nudge scores: center > corners > edges (small amount)
+        for (const m of moves) {
+          if (m.idx === 4) m.score += 0.35;
+          else if ([0,2,6,8].includes(m.idx)) m.score += 0.18;
+          else m.score += 0.05;
+        }
+      }
+
+      function softmaxPick(items, temperature) {
+        if (items.length === 0) return null;
+        if (temperature <= 0.02) return items[0];
+        const maxScore = Math.max(...items.map(i => i.score));
+        const exps = items.map(i => Math.exp((i.score - maxScore) / temperature));
+        const sum = exps.reduce((a,b) => a+b, 0);
+        let r = Math.random() * sum;
+        for (let i = 0; i < items.length; i++) {
+          r -= exps[i];
+          if (r <= 0) return items[i];
+        }
+        return items[items.length - 1];
+      }
+
+      function resetGame({ keepScore = true } = {}) {
+        state.board = Array(9).fill(null);
+        state.gameOver = false;
+        state.winnerLine = null;
+        cache.clear();
+
+        const symbol = /** @type {HTMLInputElement|null} */(document.querySelector('input[name="symbol"]:checked'));
+        const starter = /** @type {HTMLInputElement|null} */(document.querySelector('input[name="starter"]:checked'));
+        state.human = symbol?.value === 'O' ? 'O' : 'X';
+        state.ai = state.human === 'X' ? 'O' : 'X';
+        state.current = starter?.value === 'ai' ? state.ai : state.human;
+
+        if (!keepScore) {
+          state.scores = { human: 0, ai: 0, draw: 0 };
+          scoreEls.human.textContent = '0';
+          scoreEls.ai.textContent = '0';
+          scoreEls.draw.textContent = '0';
+        }
+
+        createBoardUI();
+        renderBoard();
+        updateStatus(state.current === state.human ? 'ตาคุณ' : 'ตาบอท');
+        if (state.current === state.ai) queueBotTurn();
+      }
+
+      // Wire controls
+      resetBtn.addEventListener('click', () => resetGame({ keepScore: true }));
+      resetBtnTop.addEventListener('click', () => resetGame({ keepScore: true }));
+      difficultyEl.addEventListener('change', () => resetGame({ keepScore: true }));
+      document.querySelectorAll('input[name="symbol"]').forEach(el => {
+        el.addEventListener('change', () => resetGame({ keepScore: true }));
+      });
+      document.querySelectorAll('input[name="starter"]').forEach(el => {
+        el.addEventListener('change', () => resetGame({ keepScore: true }));
+      });
+
+      // Kickoff
+      createBoardUI();
+      renderBoard();
+      updateStatus('ตาคุณ');
+    })();
+  </script>
+</body>
+</html>
