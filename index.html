@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Terminal 100% - Real</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+            padding: 15px 25px;
+            border-bottom: 3px solid #00ff41;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 255, 65, 0.3);
+            position: relative;
+            z-index: 10;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .header h1 {
+            color: #00ff41;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(0, 255, 65, 0.6);
+            letter-spacing: 1px;
+        }
+
+        .os-selector {
+            background: rgba(0, 255, 65, 0.1);
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .os-selector:hover {
+            background: rgba(0, 255, 65, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.4);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid #00ff41;
+            padding: 6px 12px;
+            border-radius: 5px;
+            color: #00ff41;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #00ff41;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 10px #00ff41; }
+            50% { opacity: 0.3; }
+        }
+
+        button {
+            background: #00ff41;
+            color: #000;
+            border: none;
+            padding: 8px 16px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            background: #00cc33;
+            box-shadow: 0 0 25px rgba(0, 255, 65, 0.7);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-info {
+            background: #0080ff;
+            color: #fff;
+        }
+
+        .btn-info:hover {
+            background: #0066cc;
+            box-shadow: 0 0 25px rgba(0, 128, 255, 0.7);
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            position: relative;
+            background: #000;
+        }
+
+        #linuxFrame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #000;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: #00ff41;
+        }
+
+        .loading-overlay.hidden {
+            display: none;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid #333;
+            border-top: 5px solid #00ff41;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .loading-info {
+            font-size: 12px;
+            color: #00cc33;
+            text-align: center;
+            max-width: 600px;
+            line-height: 1.8;
+            padding: 0 20px;
+        }
+
+        .info-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #00ff41;
+            border-radius: 10px;
+            padding: 15px 20px;
+            color: #00ff41;
+            font-size: 11px;
+            max-width: 380px;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.4);
+            z-index: 50;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 12px;
+            font-size: 14px;
+            text-decoration: underline;
+            color: #00ff41;
+        }
+
+        .info-panel ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .info-panel li {
+            margin: 6px 0;
+            padding-left: 18px;
+            position: relative;
+            line-height: 1.5;
+        }
+
+        .info-panel li:before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #00ff41;
+            font-weight: bold;
+        }
+
+        .info-panel code {
+            background: rgba(0, 255, 65, 0.1);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+        }
+
+        .close-info {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #00ff41;
+            cursor: pointer;
+            font-size: 20px;
+            padding: 0;
+            width: 25px;
+            height: 25px;
+            line-height: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px;
+            }
+
+            .header h1 {
+                font-size: 16px;
+            }
+
+            .controls {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .info-panel {
+                bottom: 10px;
+                right: 10px;
+                max-width: calc(100% - 20px);
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>🐧 LINUX TERMINAL 100%</h1>
+                <select class="os-selector" id="osSelector">
+                    <option value="webvm">WebVM - Debian (แนะนำ!)</option>
+                    <option value="webvm-alpine">WebVM - Alpine + Desktop</option>
+                    <option value="v86-arch">v86 - Arch Linux</option>
+                    <option value="v86-alpine">v86 - Alpine Linux</option>
+                    <option value="kali-kasm">Kali Linux (Kasm Demo)</option>
+                </select>
+            </div>
+            <div class="controls">
+                <div class="status">
+                    <div class="status-dot"></div>
+                    <span id="statusText">พร้อมใช้งาน</span>
+                </div>
+                <button onclick="loadLinux()">🚀 Load Linux</button>
+                <button class="btn-info" onclick="toggleInfo()">❓ Help</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <iframe id="linuxFrame" title="Linux Terminal"></iframe>
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <div class="loading-text" id="loadingText">เตรียมโหลด Linux...</div>
+                <div class="loading-info" id="loadingInfo">
+                    กรุณาเลือก OS และกด "Load Linux"<br>
+                    Linux จะโหลดจาก Server ภายนอก<br>
+                    ใช้เวลา 10-60 วินาที ขึ้นอยู่กับความเร็วเน็ต 🐧
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel" id="infoPanel">
+            <button class="close-info" onclick="toggleInfo()">×</button>
+            <h3>📚 คำแนะนำการใช้งาน:</h3>
+            <ul>
+                <li><strong>นี่คือ Linux จริง 100%!</strong> ไม่ใช่แค่จำลอง</li>
+                <li><strong>WebVM (Debian)</strong> - รองรับ gcc, python3, nodejs, vim</li>
+                <li><strong>WebVM Alpine</strong> - มี Desktop Environment (i3 WM)</li>
+                <li><strong>v86 Arch/Alpine</strong> - รวดเร็ว มี development tools</li>
+                <li>Login: <code>root</code> (ไม่ต้องรหัสผ่าน)</li>
+            </ul>
+
+            <h3>🔧 คำสั่งที่ใช้ได้:</h3>
+            <ul>
+                <li><code>gcc file.c -o output && ./output</code> - Compile C</li>
+                <li><code>g++ file.cpp -o output && ./output</code> - Compile C++</li>
+                <li><code>python3 script.py</code> - รัน Python</li>
+                <li><code>node app.js</code> - รัน Node.js</li>
+                <li><code>apt install package</code> - ติดตั้ง package (Debian)</li>
+                <li><code>apk add package</code> - ติดตั้ง package (Alpine)</li>
+                <li><code>cat > file.c</code> - สร้างไฟล์ (Ctrl+D เพื่อบันทึก)</li>
+                <li><code>vim, nano</code> - Text editors</li>
+                <li><code>ls, cd, pwd, mkdir, rm</code> - คำสั่งพื้นฐาน</li>
+            </ul>
+
+            <h3>⚡ ตัวอย่างการใช้งาน:</h3>
+            <ul>
+                <li>สร้างไฟล์ C:<br><code>cat > hello.c</code><br>พิมพ์โค้ด แล้วกด Ctrl+D</li>
+                <li>Compile: <code>gcc hello.c -o hello</code></li>
+                <li>Run: <code>./hello</code></li>
+            </ul>
+
+            <h3>💡 หมายเหตุ:</h3>
+            <ul>
+                <li>WebVM ใช้ CheerpX (x86-to-WASM JIT)</li>
+                <li>v86 ใช้ x86 Emulation</li>
+                <li>รองรับ Networking ผ่าน Tailscale</li>
+                <li>ข้อมูลบันทึกใน IndexedDB (persistent)</li>
+                <li>ทำงานใน Browser Sandbox (ปลอดภัย)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const osUrls = {
+            'webvm': {
+                url: 'https://webvm.io',
+                name: 'WebVM - Debian',
+                desc: 'Debian Linux พร้อม development tools',
+                requiresNewTab: true // บางไซต์ป้องกันการฝัง iframe
+            },
+            'webvm-alpine': {
+                url: 'https://webvm.io/alpine.html',
+                name: 'WebVM - Alpine + Desktop',
+                desc: 'Alpine Linux + Xorg + i3 Window Manager',
+                requiresNewTab: true
+            },
+            'v86-arch': {
+                url: 'https://copy.sh/v86/?profile=archlinux',
+                name: 'v86 - Arch Linux',
+                desc: 'Arch Linux - มี gcc, python, node',
+                requiresNewTab: false
+            },
+            'v86-alpine': {
+                url: 'https://copy.sh/v86/?profile=linux26',
+                name: 'v86 - Alpine Linux',
+                desc: 'Alpine Linux - เบา เร็ว',
+                requiresNewTab: false
+            },
+            'kali-kasm': {
+                url: 'https://www.kasmweb.com/',
+                name: 'Kali Linux (Kasm Demo)',
+                desc: 'Kali Linux ผ่าน Kasm Workspaces (เปิดในแท็บใหม่)',
+                requiresNewTab: true
+            }
+        };
+
+        let currentOS = null;
+        const frame = document.getElementById('linuxFrame');
+        const loading = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        const loadingInfo = document.getElementById('loadingInfo');
+        const statusText = document.getElementById('statusText');
+
+        function updateStatus(text) {
+            statusText.textContent = text;
+        }
+
+        function showLoading(show, text = '', info = '') {
+            if (show) {
+                loading.classList.remove('hidden');
+                loadingText.textContent = text;
+                loadingInfo.innerHTML = info;
+            } else {
+                loading.classList.add('hidden');
+            }
+        }
+
+        function loadLinux() {
+            const selected = document.getElementById('osSelector').value;
+            const os = osUrls[selected];
+
+            if (currentOS === selected) {
+                alert('OS นี้โหลดอยู่แล้ว!\n\nถ้าต้องการ reload กด F5 หรือเลือก OS อื่น');
+                return;
+            }
+
+            showLoading(true, 
+                `กำลังโหลด ${os.name}...`,
+                `${os.desc}<br><br>
+                กำลังเชื่อมต่อไปยัง: <strong>${os.url}</strong><br>
+                โปรดรอสักครู่... Linux กำลัง boot 🐧<br><br>
+                <em>หากโหลดช้า ลองเปลี่ยน OS หรือรีเฟรชหน้าเว็บ</em>`
+            );
+
+            updateStatus(`กำลังโหลด ${os.name}...`);
+            currentOS = selected;
+
+            // กรณีที่เว็บปลายทางป้องกันการฝัง iframe ให้เปิดแท็บใหม่แทน
+            if (os.requiresNewTab) {
+                // ล้าง iframe
+                frame.src = 'about:blank';
+                // เปิดในแท็บใหม่และอัปเดตสถานะ
+                window.open(os.url, '_blank', 'noopener,noreferrer');
+                showLoading(false);
+                updateStatus(`${os.name} เปิดในแท็บใหม่แล้ว`);
+                return;
+            }
+
+            // โหลดผ่าน iframe
+            frame.src = os.url;
+
+            // จำลองการโหลดเสร็จ
+            setTimeout(() => {
+                showLoading(false);
+                updateStatus(`${os.name} พร้อมใช้งาน`);
+            }, 3000);
+
+            // เมื่อ iframe โหลดเสร็จ
+            frame.onload = () => {
+                setTimeout(() => {
+                    showLoading(false);
+                    updateStatus(`${os.name} พร้อมใช้งาน`);
+                }, 1000);
+            };
+        }
+
+        function toggleInfo() {
+            const panel = document.getElementById('infoPanel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // คีย์ลัด
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+Alt+L = Load Linux
+            if (e.ctrlKey && e.altKey && e.key === 'l') {
+                e.preventDefault();
+                loadLinux();
+            }
+            // Ctrl+Alt+H = Toggle Help
+            if (e.ctrlKey && e.altKey && e.key === 'h') {
+                e.preventDefault();
+                toggleInfo();
+            }
+        });
+
+        // ข้อความต้อนรับ
+        window.addEventListener('load', () => {
+            console.log('🐧 Linux Terminal 100% Ready!');
+            console.log('💡 เลือก OS แล้วกด "Load Linux" เพื่อเริ่มต้น');
+            console.log('⌨️  Shortcuts: Ctrl+Alt+L (Load), Ctrl+Alt+H (Help)');
+            console.log('');
+            console.log('Available Systems:');
+            Object.entries(osUrls).forEach(([key, os]) => {
+                console.log(`  • ${os.name}: ${os.url} ${os.requiresNewTab ? '(เปิดแท็บใหม่)' : ''}`);
+            });
+        });
+    </script>
+</body>
+</html>
